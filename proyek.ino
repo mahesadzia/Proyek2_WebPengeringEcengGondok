@@ -1,5 +1,6 @@
 #include <WiFi.h>
 #include <HTTPClient.h>
+#include <WiFiClientSecure.h>
 #include <DHT.h>
 #include <ArduinoJson.h>
 
@@ -111,9 +112,15 @@ void loop() {
   serializeJson(doc, payload);
 
   WiFiClient client;
+  WiFiClientSecure clientAman;
+  clientAman.setInsecure();  // Terenkripsi, tetapi sertifikat server tidak diverifikasi
   HTTPClient http;
 
-  if (!http.begin(client, SERVER_URL)) {
+  bool pakaiHttps = String(SERVER_URL).startsWith("https://");
+  bool siap = pakaiHttps ? http.begin(clientAman, SERVER_URL) : http.begin(client, SERVER_URL);
+
+  if (!siap) {
+    aturRelay(false, false);
     Serial.println("Gagal mengirim: tidak bisa menginisialisasi HTTPClient");
     return;
   }

@@ -2,6 +2,15 @@
 
 return [
 
+    'mqtt' => [
+        'url'      => env('MQTT_WS_URL'),
+        'username' => env('MQTT_USERNAME'),
+        'password' => env('MQTT_PASSWORD'),
+        'topic'    => env('MQTT_TOPIC', 'ecenggondok/ganti-kode-unik'),
+    ],
+
+    'iot_token' => env('IOT_API_TOKEN'),
+
     /*
     |--------------------------------------------------------------------------
     | Third Party Services

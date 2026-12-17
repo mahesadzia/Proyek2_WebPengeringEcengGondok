@@ -3,6 +3,7 @@
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\BatchController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\MqttController;
 use App\Http\Controllers\PengaturanController;
 use Illuminate\Support\Facades\Route;
 
@@ -24,6 +25,10 @@ Route::middleware('auth')->group(function () {
     Route::patch('/batch/{batch}/status', [BatchController::class, 'updateStatus'])->name('batches.status');
     Route::patch('/batch/{batch}/perangkat', [BatchController::class, 'updatePerangkat'])->name('batches.perangkat');
     Route::delete('/batch/{batch}', [BatchController::class, 'destroy'])->name('batches.destroy');
+
+    // MQTT
+    Route::get('/mqtt/perintah', [MqttController::class, 'perintah'])->name('mqtt.perintah');
+    Route::post('/mqtt/sensor', [MqttController::class, 'simpan'])->name('mqtt.simpan');
 
     // Pengaturan
     Route::get('/pengaturan', [PengaturanController::class, 'index'])->name('pengaturan.index');

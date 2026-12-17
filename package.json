@@ -21,6 +21,6 @@
         "@laravel/multiplex": "^0.4.1"
     },
     "dependencies": {
-        "lucide": "^1.72.0"
+        "lucide": "^1.94.0"
     }
 }

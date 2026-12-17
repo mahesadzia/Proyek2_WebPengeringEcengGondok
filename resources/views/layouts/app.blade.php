@@ -27,6 +27,10 @@
         <main id="konten" class="px-5 pb-12 pt-8 sm:px-10">
             @include('partials.flash-message')
 
+            @auth
+                @include('partials.mqtt')
+            @endauth
+
             @yield('content')
         </main>
     </div>

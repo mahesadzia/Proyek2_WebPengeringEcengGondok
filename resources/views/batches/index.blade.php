@@ -75,6 +75,34 @@
                             </div>
                         </div>
 
+                        {{-- Kontrol alat --}}
+                        <div class="mt-5 space-y-3 border-t border-ec-line pt-4">
+                            @foreach (['heater' => 'Heater', 'kipas' => 'Kipas exhaust'] as $perangkat => $label)
+                                @php $nyala = (bool) $batch->{$perangkat . '_on'}; @endphp
+
+                                <form method="POST" action="{{ route('batches.perangkat', $batch) }}"
+                                      class="flex items-center justify-between gap-4">
+                                    @csrf
+                                    @method('PATCH')
+                                    <input type="hidden" name="perangkat" value="{{ $perangkat }}">
+                                    <input type="hidden" name="nyala" value="{{ $nyala ? 0 : 1 }}">
+
+                                    <span class="text-sm font-medium text-ec-ink">{{ $label }}</span>
+
+                                    <button type="submit" role="switch" aria-checked="{{ $nyala ? 'true' : 'false' }}"
+                                            aria-label="{{ $label }} {{ $batch->nama }}"
+                                            @disabled(! $batch->is_active)
+                                            class="min-w-20 rounded-full border px-4 py-1.5 text-sm font-semibold focus:outline-none focus-visible:ring-2 focus-visible:ring-ec-forest focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 {{ $nyala ? 'border-ec-moss bg-ec-moss text-white hover:bg-ec-forest' : 'border-ec-line bg-white text-ec-ink hover:bg-ec-cream' }}">
+                                        {{ $nyala ? 'ON' : 'OFF' }}
+                                    </button>
+                                </form>
+                            @endforeach
+
+                            @unless ($batch->is_active)
+                                <p class="text-xs text-ec-ink/60">Aktifkan batch untuk mengendalikan alat.</p>
+                            @endunless
+                        </div>
+
                         {{-- Aksi --}}
                         <div class="mt-5 flex flex-wrap items-center gap-3 border-t border-ec-line pt-4">
                             <form method="POST" action="{{ route('batches.status', $batch) }}">

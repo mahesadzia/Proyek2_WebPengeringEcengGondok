@@ -9,10 +9,12 @@ class Batch extends Model
 {
     use HasFactory;
 
-    protected $fillable = ['nama', 'is_active', 'waktu_mulai', 'bobot_awal', 'bobot_aktif', 'progres'];
+    protected $fillable = ['nama', 'is_active', 'waktu_mulai', 'bobot_awal', 'bobot_aktif', 'progres', 'heater_on', 'kipas_on'];
 
     protected $casts = [
         'is_active'   => 'boolean',
+        'heater_on'   => 'boolean',
+        'kipas_on'    => 'boolean',
         'waktu_mulai' => 'datetime',
         'bobot_awal'  => 'float',
         'bobot_aktif' => 'float',

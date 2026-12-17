@@ -20,7 +20,8 @@ Route::post('/sensor', function (Request $request) {
     ]);
 
     // Arahkan langsung ke batch 1
-    $batchId = Batch::where('id', 1)->value('id') ?? 1;
+    $batch = Batch::find(1);
+    $batchId = $batch?->id ?? 1;
 
     $reading = SensorReading::create([
         'batch_id'       => $batchId,
@@ -34,6 +35,11 @@ Route::post('/sensor', function (Request $request) {
     return response()->json([
         'status' => 'ok',
         'batch_id' => $batchId,
+        // Perintah untuk ESP32. Selalu mati jika batch tidak ada atau non aktif.
+        'perintah' => [
+            'heater' => (bool) ($batch?->is_active && $batch->heater_on),
+            'kipas'  => (bool) ($batch?->is_active && $batch->kipas_on),
+        ],
         'data' => $reading,
     ], 201);
 });

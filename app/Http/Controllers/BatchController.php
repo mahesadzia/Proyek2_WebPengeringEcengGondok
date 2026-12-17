@@ -77,9 +77,36 @@ class BatchController extends Controller
             $data['waktu_mulai'] = now();
         }
 
+        // Batch yang dinonaktifkan tidak boleh meninggalkan alat menyala.
+        if (! $aktif) {
+            $data['heater_on'] = false;
+            $data['kipas_on']  = false;
+        }
+
         $batch->update($data);
 
         return back()->with('success', "Batch {$batch->nama} " . ($aktif ? 'diaktifkan.' : 'dinonaktifkan.'));
+    }
+
+    /** Nyalakan atau matikan heater / kipas pada sebuah batch. */
+    public function updatePerangkat(Request $request, Batch $batch)
+    {
+        $data = $request->validate([
+            'perangkat' => ['required', 'in:heater,kipas'],
+            'nyala'     => ['required', 'boolean'],
+        ]);
+
+        $nyala = (bool) $data['nyala'];
+
+        if ($nyala && ! $batch->is_active) {
+            return back()->with('success', "Aktifkan batch {$batch->nama} dulu.");
+        }
+
+        $batch->update([$data['perangkat'] . '_on' => $nyala]);
+
+        $label = $data['perangkat'] === 'heater' ? 'Heater' : 'Kipas';
+
+        return back()->with('success', "{$label} batch {$batch->nama} " . ($nyala ? 'dinyalakan.' : 'dimatikan.'));
     }
 
     public function destroy(Batch $batch)

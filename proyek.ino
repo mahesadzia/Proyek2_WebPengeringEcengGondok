@@ -13,13 +13,30 @@ const char* KODE_PERANGKAT = "ESP-001";
 #define DHT_PIN 4
 #define DHT_TYPE DHT11   // Ubah ke DHT22 jika memakai sensor DHT22
 const unsigned long INTERVAL_MS = 5000;
+
+#define PIN_HEATER 26        // Sesuaikan dengan wiring relay
+#define PIN_KIPAS 27
+#define RELAY_NYALA LOW      // Ganti ke HIGH jika relay aktif HIGH
+#define RELAY_MATI HIGH      // Kebalikan dari RELAY_NYALA
+const float SUHU_MAKS = 45.0;  // Heater dipaksa mati (DHT11 hanya sampai 50 C)
 // ==================================
 
 DHT dht(DHT_PIN, DHT_TYPE);
 unsigned long waktuTerakhirKirim = 0;
+bool heaterNyala = false;
+bool kipasNyala = false;
+
+void aturRelay(bool heater, bool kipas) {
+  heaterNyala = heater;
+  kipasNyala = kipas;
+  digitalWrite(PIN_HEATER, heater ? RELAY_NYALA : RELAY_MATI);
+  digitalWrite(PIN_KIPAS, kipas ? RELAY_NYALA : RELAY_MATI);
+}
 
 void sambungWiFi() {
   if (WiFi.status() == WL_CONNECTED) return;
+
+  aturRelay(false, false);  // Tanpa koneksi, alat dimatikan demi keamanan
 
   WiFi.mode(WIFI_STA);
   WiFi.disconnect(true);
@@ -50,6 +67,10 @@ void sambungWiFi() {
 
 void setup() {
   Serial.begin(115200);
+  digitalWrite(PIN_HEATER, RELAY_MATI);
+  digitalWrite(PIN_KIPAS, RELAY_MATI);
+  pinMode(PIN_HEATER, OUTPUT);
+  pinMode(PIN_KIPAS, OUTPUT);
   delay(500);
   dht.begin();
   sambungWiFi();
@@ -69,9 +90,12 @@ void loop() {
 
   if (isnan(suhu) || isnan(kelembaban)) {
     Serial.println("Gagal membaca sensor DHT. Cek kabel, pin, dan jenis sensor (DHT11/DHT22).");
+    aturRelay(false, kipasNyala);
     delay(2000);
     return;
   }
+
+  if (suhu >= SUHU_MAKS) aturRelay(false, kipasNyala);
 
   float suhuBulat = round(suhu * 10.0) / 10.0;
   float kelembabanBulat = round(kelembaban * 10.0) / 10.0;
@@ -80,8 +104,8 @@ void loop() {
   doc["kode_perangkat"] = KODE_PERANGKAT;
   doc["suhu"] = suhuBulat;
   doc["kelembaban"] = kelembabanBulat;
-  doc["heater"] = false;
-  doc["kipas"] = false;
+  doc["heater"] = heaterNyala;
+  doc["kipas"] = kipasNyala;
 
   String payload;
   serializeJson(doc, payload);
@@ -104,7 +128,17 @@ void loop() {
     String respon = http.getString();
     Serial.printf("Suhu %.1f C | Kelembaban %.1f %% -> HTTP %d\n", suhuBulat, kelembabanBulat, httpCode);
     Serial.println(respon);
+
+    JsonDocument balasan;
+    if (httpCode == 201 && !deserializeJson(balasan, respon)) {
+      bool heater = balasan["perintah"]["heater"] | false;
+      bool kipas = balasan["perintah"]["kipas"] | false;
+      aturRelay(heater && suhu < SUHU_MAKS, kipas);
+    } else {
+      aturRelay(false, false);
+    }
   } else {
+    aturRelay(false, false);
     Serial.printf("Gagal mengirim: %s\n", http.errorToString(httpCode).c_str());
   }
 
